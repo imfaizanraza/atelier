@@ -1,0 +1,1 @@
+- Keep unauthenticated MVP requests, favorites, measurements, and theme preferences local to the browser; store small records in localStorage and uploaded image blobs in IndexedDB so the existing server-rendered app remains usable without a connected backend.

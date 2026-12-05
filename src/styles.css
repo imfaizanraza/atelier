@@ -1,0 +1,232 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Atelier brand */
+  --color-beige: var(--beige);
+  --color-offwhite: var(--offwhite);
+  --color-ink: var(--ink);
+  --color-lime: var(--lime);
+  --color-zinc-soft: var(--zinc-soft);
+
+  --font-serif: "Cormorant Garamond", serif;
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+:root {
+  --radius: 1rem;
+
+  /* Atelier palette (verbatim from chosen direction) */
+  --offwhite: #fdfcfb;
+  --beige: #f7f4f0;
+  --ink: #1a1a1a;
+  --glass-deep: #191a18;
+  --lime: #d9f99d;
+  --zinc-soft: #71717a;
+  --glass-surface: color-mix(in oklab, white 55%, transparent);
+  --glass-edge: color-mix(in oklab, white 60%, transparent);
+  --glass-card-surface: color-mix(in oklab, white 70%, transparent);
+  --glass-card-edge: color-mix(in oklab, white 65%, transparent);
+  --glass-bright-surface: color-mix(in oklab, white 75%, transparent);
+  --glass-bright-edge: color-mix(in oklab, white 70%, transparent);
+  --glass-tint-surface: color-mix(in oklab, var(--beige) 50%, transparent);
+  --glass-tint-edge: color-mix(in oklab, var(--ink) 6%, transparent);
+  --glass-light-shadow:
+    0 8px 32px -8px rgba(26, 26, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass-card-shadow:
+    0 12px 40px -12px rgba(26, 26, 26, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-bright-shadow:
+    0 12px 36px -10px rgba(26, 26, 26, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --glass-tint-shadow:
+    0 8px 24px -8px rgba(26, 26, 26, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+
+  --background: var(--offwhite);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--offwhite);
+  --secondary: var(--beige);
+  --secondary-foreground: var(--ink);
+  --muted: var(--beige);
+  --muted-foreground: var(--zinc-soft);
+  --accent: var(--lime);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+  --border: rgba(26, 26, 26, 0.08);
+  --input: rgba(26, 26, 26, 0.08);
+  --ring: rgba(26, 26, 26, 0.2);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --offwhite: #171816;
+  --beige: #1f211e;
+  --ink: #f2f1ed;
+  --zinc-soft: #aaa9a1;
+  --glass-surface: color-mix(in oklab, #343631 72%, transparent);
+  --glass-edge: color-mix(in oklab, #f2f1ed 14%, transparent);
+  --glass-card-surface: color-mix(in oklab, #2c2e29 84%, transparent);
+  --glass-card-edge: color-mix(in oklab, #f2f1ed 12%, transparent);
+  --glass-bright-surface: color-mix(in oklab, #3a3c36 88%, transparent);
+  --glass-bright-edge: color-mix(in oklab, #f2f1ed 16%, transparent);
+  --glass-tint-surface: color-mix(in oklab, #292b26 78%, transparent);
+  --glass-tint-edge: color-mix(in oklab, #f2f1ed 9%, transparent);
+  --glass-light-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-card-shadow:
+    0 12px 40px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-bright-shadow:
+    0 12px 36px -10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --glass-tint-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --background: var(--offwhite);
+  --foreground: var(--ink);
+  --card: #292b26;
+  --card-foreground: var(--ink);
+  --popover: #292b26;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--offwhite);
+  --secondary: var(--beige);
+  --secondary-foreground: var(--ink);
+  --muted: var(--beige);
+  --muted-foreground: var(--zinc-soft);
+  --accent: #34362f;
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: #ffffff;
+  --border: rgba(242, 241, 237, 0.12);
+  --input: rgba(242, 241, 237, 0.14);
+  --ring: rgba(242, 241, 237, 0.25);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    background-color: var(--beige);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  @keyframes reveal-up {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-reveal {
+    animation: reveal-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes scanline {
+    0% {
+      transform: translateY(-100%);
+    }
+    100% {
+      transform: translateY(400%);
+    }
+  }
+  .animate-scanline {
+    animation: scanline 2.5s linear infinite;
+  }
+
+  .glass {
+    background: var(--glass-surface);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-light-shadow);
+  }
+  .glass-dark {
+    background: color-mix(in oklab, var(--glass-deep) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 12px 40px -10px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .glass-tint {
+    background: var(--glass-tint-surface);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    border: 1px solid var(--glass-tint-edge);
+    box-shadow: var(--glass-tint-shadow);
+  }
+  .glass-card {
+    background: var(--glass-card-surface);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    border: 1px solid var(--glass-card-edge);
+    box-shadow: var(--glass-card-shadow);
+  }
+  .glass-ink {
+    background: color-mix(in oklab, var(--glass-deep) 82%, transparent);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      0 16px 48px -12px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .glass-bright {
+    background: var(--glass-bright-surface);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    border: 1px solid var(--glass-bright-edge);
+    box-shadow: var(--glass-bright-shadow);
+  }
+}
