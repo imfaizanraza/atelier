@@ -8,17 +8,18 @@ Atelier is a full-stack custom tailoring marketplace prototype that bridges save
 
 ## Key Features
 
-- **Curated Fashion Discovery** — Browse and filter curated looks by category or search term, and save favorites locally (`/discover`).
-- **Customer Authentication & Profiles** — Email/password registration, login, email-confirmation handling, persistent sessions, and logout (`/auth`).
-- **Outfit Inspiration Uploads** — Drag-and-drop or multi-file upload (up to 4 JPEG/PNG/WebP images, 5 MB max each) with live previews, replacement, removal, and validation (`/upload`).
-- **Custom Creation Request Submission** — Capture outfit title, category, fit preference, budget range, timeline, and styling notes; supports prefilling from curated looks (`?look=`).
-- **Demo Tailor Directory & Portfolios** — Browse illustrative Bengaluru tailoring studios and view studio portfolios (`/tailors`, `/tailors/$slug`).
-- **Preferred Tailor Selection** — Select a demo studio from the directory to carry into `/upload?tailor=<slug>` and associate it as `preferred_tailor_id` on cloud requests (or local metadata for guests).
-- **Illustrative Quotations (Accept / Reject)** — Review deterministic INR demo quotations per request, reject individual quotes, or accept one quote to create a single demo order (`/orders`).
-- **Demo Order Tracking & Progression** — Track accepted demo orders through `Confirmed → In Production → Trial → Ready → Completed` across `Active` and `Completed` tabs.
-- **Customer Request & Order History** — View authenticated cloud requests (with signed image URLs), guest local drafts, and delete editable requests cleanly (`/orders`).
-- **Profile Editing & Private Avatar Storage** — Edit display name, neighborhood, and style preferences in `public.profiles`, and upload a private avatar to `profile-avatars` (`/profile`).
-- **Guest Browsing & Local Draft Persistence** — Browse without signing in; unfinished upload drafts (form fields, selected studio, and image blobs) persist across refreshes and catalog navigation via `localStorage` and `IndexedDB`.
+### Discovery & Tailor Directory
+- **Curated Lookbook (`/discover`)** — Browse looks by category or keyword, save local favorites, and prefill custom requests (`?look=`).
+- **Tailor Directory (`/tailors`, `/tailors/$slug`)** — Explore illustrative Bengaluru studios, view portfolios, and carry a preferred studio into requests (`/upload?tailor=<slug>`).
+
+### Custom Requests & Quotations
+- **Inspiration Uploads (`/upload`)** — Drag-and-drop up to 4 JPEG/PNG/WebP images (5 MB max each) with live previews and validation.
+- **Bespoke Request Builder (`/upload`)** — Specify outfit title, category, fit preference, budget range, timeline, and styling notes.
+- **Quotes & Order Tracking (`/orders`)** — Compare deterministic INR quotes, accept or reject offers, and track orders from `Confirmed` through `Completed`.
+
+### Accounts & Persistence
+- **Auth & Profiles (`/auth`, `/profile`)** — Email/password sessions, customizable style preferences in `public.profiles`, and private avatars in `profile-avatars`.
+- **Guest Mode & Draft Sync** — Browse without signing in; form inputs, studio selections, and image blobs persist across refreshes via `localStorage` and `IndexedDB`.
 
 ---
 
