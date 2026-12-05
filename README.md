@@ -6,33 +6,29 @@ Atelier is a full-stack custom tailoring marketplace prototype that bridges save
 
 ---
 
-## Key Features
+## Preview
 
-### Discovery & Tailor Directory
-- **Curated Lookbook (`/discover`)** — Browse looks by category or keyword, save local favorites, and prefill custom requests (`?look=`).
-- **Tailor Directory (`/tailors`, `/tailors/$slug`)** — Explore illustrative Bengaluru studios, view portfolios, and carry a preferred studio into requests (`/upload?tailor=<slug>`).
+| Home | Discover | Tailor Profile |
+| :---: | :---: | :---: |
+| ![Home](docs/screenshots/home.png) | ![Discover](docs/screenshots/discover.png) | ![Tailor Profile](docs/screenshots/tailor-profile.png) |
 
-### Custom Requests & Quotations
-- **Inspiration Uploads (`/upload`)** — Drag-and-drop up to 4 JPEG/PNG/WebP images (5 MB max each) with live previews and validation.
-- **Bespoke Request Builder (`/upload`)** — Specify outfit title, category, fit preference, budget range, timeline, and styling notes.
-- **Quotes & Order Tracking (`/orders`)** — Compare deterministic INR quotes, accept or reject offers, and track orders from `Confirmed` through `Completed`.
-
-### Accounts & Persistence
-- **Auth & Profiles (`/auth`, `/profile`)** — Email/password sessions, customizable style preferences in `public.profiles`, and private avatars in `profile-avatars`.
-- **Guest Mode & Draft Sync** — Browse without signing in; form inputs, studio selections, and image blobs persist across refreshes via `localStorage` and `IndexedDB`.
+| Inspiration Upload | Orders & Tracking |
+| :---: | :---: |
+| ![Inspiration Upload](docs/screenshots/upload.png) | ![Orders & Tracking](docs/screenshots/orders.png) |
 
 ---
 
-## Screenshots
+## Key Features
 
-|                Home                |                  Discover                  |                     Tailor Profile                     |
-| :--------------------------------: | :----------------------------------------: | :----------------------------------------------------: |
-| ![Home](docs/screenshots/home.png) | ![Discover](docs/screenshots/discover.png) | ![Tailor Profile](docs/screenshots/tailor-profile.png) |
-
-|                 Inspiration Upload                 |                 Orders & Tracking                 |
-| :------------------------------------------------: | :-----------------------------------------------: |
-| ![Inspiration Upload](docs/screenshots/upload.png) | ![Orders & Tracking](docs/screenshots/orders.png) |
-
+| Feature | Route | What It Does |
+| :--- | :--- | :--- |
+| **Curated Lookbook** | `/discover` | Filter looks by category or keyword, save favorites locally, and prefill requests (`?look=`). |
+| **Tailor Directory** | `/tailors` | Browse Bengaluru studios, view portfolios, and carry a preferred tailor into a request (`?tailor=<slug>`). |
+| **Inspiration Uploads** | `/upload` | Drag-and-drop up to 4 JPEG/PNG/WebP images (5 MB max each) with live previews and validation. |
+| **Request Builder** | `/upload` | Capture outfit title, category, fit preference, budget range, timeline, and styling notes. |
+| **Quotes & Tracking** | `/orders` | Compare deterministic INR quotes, accept or reject offers, and track status from `Confirmed` to `Completed`. |
+| **Auth & Profiles** | `/auth`, `/profile` | Email/password sessions, style preferences (`public.profiles`), and private avatars (`profile-avatars`). |
+| **Guest Draft Sync** | *All routes* | Use the app without signing in; inputs, studio picks, and image blobs persist via `localStorage` and `IndexedDB`. |
 ---
 
 ## Technology Stack
