@@ -9,6 +9,7 @@ import {
   Heart,
   LogIn,
   LogOut,
+  Mail,
   Pencil,
   Ruler,
   User as UserIcon,
@@ -18,21 +19,46 @@ import { MobileFrame } from "@/components/MobileFrame";
 import { TopBar } from "@/components/TopBar";
 import { BottomDock } from "@/components/BottomDock";
 import { useAuth } from "@/components/AuthProvider";
-import { readSizingMeasurements, useSavedLookIds, validateImageFile } from "@/lib/atelier-store";
+import {
+  buildCloudSizingFromLocal,
+  DEFAULT_SIZING_GUIDE,
+  estimateClothingSizeFromBody,
+  hasLocalSizingData,
+  markSizingImportDeclined,
+  readSizingImportDeclined,
+  saveSizingGuideProfile,
+  saveSizingMeasurements,
+  useSavedLookIds,
+  useSizingGuideProfile,
+  useSizingMeasurements,
+  validateImageFile,
+  type CloudSizingProfile,
+  type HeightUnit,
+  type MeasurementUnit,
+  type WeightUnit,
+} from "@/lib/atelier-store";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 
-const defaultMeasurements = [
-  { label: "Bust", value: "—" },
-  { label: "Waist", value: "—" },
-  { label: "Hip", value: "—" },
-  { label: "Shoulder", value: "—" },
-  { label: "Sleeve", value: "—" },
-  { label: "Inseam", value: "—" },
-];
+const MEASUREMENT_FIELDS = ["Bust", "Waist", "Hip", "Shoulder", "Sleeve", "Inseam"] as const;
+const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+
+function stripMeasurementUnit(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw.replace(/\s*(in|cm)$/i, "").trim();
+}
+
+function detectMeasurementUnit(measurements: Record<string, string> | null): MeasurementUnit {
+  if (!measurements) return "in";
+  for (const key of MEASUREMENT_FIELDS) {
+    const val = measurements[key];
+    if (val && /\bcm\b/i.test(val)) return "cm";
+  }
+  return "in";
+}
 
 const STYLE_OPTIONS = [
   "Old Money",
@@ -53,9 +79,11 @@ function getAvatarExtension(mimeType: string): string {
 }
 
 function Profile() {
-  const { user, profile, avatarUrl, isAuthReady, signOut, updateProfile } = useAuth();
+  const { user, profile, avatarUrl, isAuthReady, signOut, updateProfile, updateSizingProfile } =
+    useAuth();
   const savedIds = useSavedLookIds();
-  const localMeasurements = readSizingMeasurements();
+  const localMeasurements = useSizingMeasurements();
+  const localSizingGuide = useSizingGuideProfile();
 
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -70,6 +98,22 @@ function Profile() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
+  const [isEditingSizing, setIsEditingSizing] = useState(false);
+  const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
+  const [heightCm, setHeightCm] = useState("");
+  const [heightFeet, setHeightFeet] = useState("");
+  const [heightInches, setHeightInches] = useState("");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [weightValue, setWeightValue] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
+  const [measurementUnit, setMeasurementUnit] = useState<MeasurementUnit>("in");
+  const [manualDraft, setManualDraft] = useState<Record<string, string>>({});
+  const [isSavingSizing, setIsSavingSizing] = useState(false);
+  const [isImportingLocal, setIsImportingLocal] = useState(false);
+  const [importDeclined, setImportDeclined] = useState(false);
+  const [sizingError, setSizingError] = useState<string | null>(null);
+  const [sizingNotice, setSizingNotice] = useState<string | null>(null);
+
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -80,10 +124,208 @@ function Profile() {
     };
   }, [pendingAvatarPreview]);
 
-  const displayMeasurements = defaultMeasurements.map((item) => ({
-    label: item.label,
-    value: localMeasurements?.[item.label] || item.value,
+  useEffect(() => {
+    if (user?.id) {
+      setImportDeclined(readSizingImportDeclined(user.id));
+    } else {
+      setImportDeclined(false);
+    }
+  }, [user?.id]);
+
+  const isCloudSizing = Boolean(user && isSupabaseConfigured());
+  const cloudSizing = profile?.sizing_profile ?? null;
+  const activeMeasurements = isCloudSizing
+    ? (cloudSizing?.measurements ?? null)
+    : localMeasurements;
+  const activeSizingGuide = isCloudSizing ? cloudSizing : localSizingGuide;
+
+  const displayMeasurements = MEASUREMENT_FIELDS.map((label) => ({
+    label,
+    value: activeMeasurements?.[label] || "—",
   }));
+
+  const hasManualMeasurements = displayMeasurements.some((item) => item.value !== "—");
+  const hasSizingGuide = Boolean(
+    activeSizingGuide &&
+    (activeSizingGuide.selectedSize ||
+      activeSizingGuide.suggestedSize ||
+      activeSizingGuide.heightCm ||
+      activeSizingGuide.heightFeet ||
+      activeSizingGuide.weightValue),
+  );
+
+  const canOfferLocalImport = Boolean(
+    isCloudSizing &&
+    isAuthReady &&
+    profile &&
+    !profile.sizing_profile &&
+    !importDeclined &&
+    hasLocalSizingData(localMeasurements, localSizingGuide),
+  );
+
+  const liveSuggestedSize = estimateClothingSizeFromBody({
+    heightUnit,
+    heightCm,
+    heightFeet,
+    heightInches,
+    weightUnit,
+    weightValue,
+  });
+
+  function startEditingSizing() {
+    const base = activeSizingGuide ?? DEFAULT_SIZING_GUIDE;
+    setHeightUnit(base.heightUnit);
+    setHeightCm(base.heightCm);
+    setHeightFeet(base.heightFeet);
+    setHeightInches(base.heightInches);
+    setWeightUnit(base.weightUnit);
+    setWeightValue(base.weightValue);
+    setSelectedSize(base.selectedSize);
+    setMeasurementUnit(
+      activeSizingGuide?.measurementUnit ?? detectMeasurementUnit(activeMeasurements),
+    );
+    const draft: Record<string, string> = {};
+    for (const field of MEASUREMENT_FIELDS) {
+      draft[field] = stripMeasurementUnit(activeMeasurements?.[field]);
+    }
+    setManualDraft(draft);
+    setSizingError(null);
+    setSizingNotice(null);
+    setIsEditingSizing(true);
+  }
+
+  function cancelEditingSizing() {
+    setSizingError(null);
+    setIsEditingSizing(false);
+  }
+
+  async function handleSaveSizing(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSavingSizing || isImportingLocal) return;
+    setSizingError(null);
+    setSizingNotice(null);
+
+    if (heightUnit === "cm" && heightCm.trim()) {
+      const parsed = Number.parseFloat(heightCm);
+      if (!Number.isFinite(parsed) || parsed < 100 || parsed > 250) {
+        setSizingError("Please enter a valid height between 100 and 250 cm.");
+        return;
+      }
+    }
+    if (heightUnit === "ft_in" && (heightFeet.trim() || heightInches.trim())) {
+      const ft = Number.parseFloat(heightFeet || "0");
+      const inches = Number.parseFloat(heightInches || "0");
+      if (
+        !Number.isFinite(ft) ||
+        ft < 3 ||
+        ft > 8 ||
+        !Number.isFinite(inches) ||
+        inches < 0 ||
+        inches >= 12
+      ) {
+        setSizingError("Please enter a valid height in feet (3–8) and inches (0–11.9).");
+        return;
+      }
+    }
+    if (weightValue.trim()) {
+      const w = Number.parseFloat(weightValue);
+      const min = weightUnit === "kg" ? 30 : 66;
+      const max = weightUnit === "kg" ? 220 : 485;
+      if (!Number.isFinite(w) || w < min || w > max) {
+        setSizingError(`Please enter a valid weight between ${min} and ${max} ${weightUnit}.`);
+        return;
+      }
+    }
+
+    const nextMeasurements: Record<string, string> = {};
+    for (const field of MEASUREMENT_FIELDS) {
+      const raw = (manualDraft[field] ?? "").trim();
+      if (!raw) continue;
+      const parsed = Number.parseFloat(raw);
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 300) {
+        setSizingError(`Please enter a valid positive number for ${field}.`);
+        return;
+      }
+      nextMeasurements[field] = `${parsed} ${measurementUnit}`;
+    }
+
+    const suggested = liveSuggestedSize ?? "";
+    const trimmedSelected = selectedSize.trim();
+
+    if (isCloudSizing) {
+      const cloudPayload: CloudSizingProfile = {
+        heightUnit,
+        heightCm: heightCm.trim(),
+        heightFeet: heightFeet.trim(),
+        heightInches: heightInches.trim(),
+        weightUnit,
+        weightValue: weightValue.trim(),
+        suggestedSize: suggested,
+        selectedSize: trimmedSelected,
+        sizeSource: trimmedSelected ? "manual" : suggested ? "estimated" : null,
+        measurementUnit,
+        measurements: nextMeasurements,
+        updatedAt: new Date().toISOString(),
+      };
+
+      setIsSavingSizing(true);
+      try {
+        await updateSizingProfile(cloudPayload);
+        setIsEditingSizing(false);
+        setSizingNotice("Sizing profile saved to your account.");
+      } catch (error) {
+        setSizingError(
+          error instanceof Error ? error.message : "Unable to save sizing profile to your account.",
+        );
+      } finally {
+        setIsSavingSizing(false);
+      }
+      return;
+    }
+
+    saveSizingMeasurements(nextMeasurements);
+    saveSizingGuideProfile({
+      heightUnit,
+      heightCm: heightCm.trim(),
+      heightFeet: heightFeet.trim(),
+      heightInches: heightInches.trim(),
+      weightUnit,
+      weightValue: weightValue.trim(),
+      suggestedSize: suggested,
+      selectedSize: trimmedSelected,
+      measurementUnit,
+    });
+
+    setIsEditingSizing(false);
+    setSizingNotice("Sizing profile saved locally on this device.");
+  }
+
+  async function handleImportLocalSizing() {
+    if (!user || isImportingLocal || isSavingSizing) return;
+    const payload = buildCloudSizingFromLocal(localMeasurements, localSizingGuide);
+    if (!payload) return;
+
+    setSizingError(null);
+    setSizingNotice(null);
+    setIsImportingLocal(true);
+    try {
+      await updateSizingProfile(payload);
+      setSizingNotice("Device sizing profile imported to your account.");
+    } catch (error) {
+      setSizingError(
+        error instanceof Error ? error.message : "Unable to import local sizing profile.",
+      );
+    } finally {
+      setIsImportingLocal(false);
+    }
+  }
+
+  function handleDeclineLocalImport() {
+    if (!user) return;
+    markSizingImportDeclined(user.id);
+    setImportDeclined(true);
+    setSizingError(null);
+  }
 
   function startEditing() {
     setEditName(profile?.display_name ?? "");
@@ -207,7 +449,7 @@ function Profile() {
     }
   }
 
-  const displayName = profile?.display_name || user?.email || "Atelier Customer";
+  const displayName = profile?.display_name || "Atelier Customer";
   const neighborhood = profile?.neighborhood || "Bengaluru";
   const preferences = profile?.style_preferences ?? [];
   const displayedAvatar = pendingAvatarPreview ?? avatarUrl;
@@ -227,51 +469,54 @@ function Profile() {
           </div>
         ) : user ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="size-20 rounded-full overflow-hidden glass ring-1 ring-white/40 shrink-0 flex items-center justify-center">
-                  {displayedAvatar ? (
-                    <img
-                      src={displayedAvatar}
-                      alt={displayName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <UserIcon className="size-8 text-zinc-soft" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h1 className="font-serif text-2xl truncate">{displayName}</h1>
-                    <BadgeCheck className="size-4 text-ink fill-lime shrink-0" strokeWidth={2.5} />
-                  </div>
-                  <p className="text-[10px] font-mono text-zinc-soft uppercase tracking-widest mt-1 truncate">
-                    {user.email} · {neighborhood}
-                  </p>
-                  {preferences.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {preferences.map((pref) => (
-                        <span
-                          key={pref}
-                          className="px-2 py-0.5 glass text-[10px] font-medium rounded-full"
-                        >
-                          {pref}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+            <div className="flex items-start gap-4">
+              <div className="size-16 sm:size-20 rounded-full overflow-hidden glass ring-1 ring-ink/10 shrink-0 flex items-center justify-center">
+                {displayedAvatar ? (
+                  <img
+                    src={displayedAvatar}
+                    alt={displayName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <UserIcon className="size-8 text-zinc-soft" />
+                )}
               </div>
-              {!isEditing && (
-                <button
-                  type="button"
-                  onClick={startEditing}
-                  className="px-3 py-1.5 rounded-full glass-card text-xs font-medium inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition"
-                >
-                  <Pencil className="size-3" />
-                  <span>Edit Profile</span>
-                </button>
-              )}
+              <div className="flex-1 min-w-0 pt-0.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h1 className="font-serif text-2xl leading-tight break-words inline-flex flex-wrap items-center gap-1.5">
+                      <span>{displayName}</span>
+                      <BadgeCheck
+                        className="size-4 text-[#191a18] fill-lime shrink-0"
+                        strokeWidth={2.5}
+                      />
+                    </h1>
+                    <p className="text-xs text-zinc-soft mt-1">{neighborhood}</p>
+                  </div>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={startEditing}
+                      className="px-3 py-1.5 rounded-full glass-card text-xs font-medium inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition"
+                    >
+                      <Pencil className="size-3" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                </div>
+                {preferences.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2.5">
+                    {preferences.map((pref) => (
+                      <span
+                        key={pref}
+                        className="px-2.5 py-0.5 glass text-[11px] font-medium rounded-full"
+                      >
+                        {pref}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             {profileNotice && !isEditing && (
@@ -457,42 +702,402 @@ function Profile() {
         )}
       </section>
 
-      {/* Measurement Ledger */}
+      {/* Sizing Profile */}
       <section className="px-6 animate-reveal [animation-delay:120ms]">
-        <div className="glass-ink text-white rounded-3xl p-5 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-lime to-transparent" />
-          <div className="flex justify-between items-start">
+        <div className="glass-card rounded-3xl p-5 border border-ink/8">
+          <div className="flex justify-between items-start gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <Ruler className="size-3.5 text-lime" />
-                <span className="text-[10px] font-mono uppercase tracking-widest text-white/60">
+                <Ruler className="size-3.5 text-ink/70" />
+                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
                   Sizing Profile
                 </span>
               </div>
-              <p className="font-serif text-xl mt-2 italic">
-                {localMeasurements ? "Saved locally" : "Not recorded yet"}
+              <p className="font-serif text-xl mt-1.5 italic text-ink">
+                {isCloudSizing && !isAuthReady
+                  ? "Loading account sizing…"
+                  : hasManualMeasurements || hasSizingGuide
+                    ? isCloudSizing
+                      ? "Saved to account"
+                      : "Saved locally"
+                    : "Not set up yet"}
               </p>
             </div>
-            <span className="text-[9px] font-mono px-2 py-0.5 glass-bright text-ink rounded-full uppercase tracking-wider">
-              {user ? "Customer" : "Local"}
-            </span>
+            {!isEditingSizing && (
+              <button
+                type="button"
+                disabled={isCloudSizing && !isAuthReady}
+                onClick={startEditingSizing}
+                className="px-3.5 py-1.5 rounded-full border border-ink/15 hover:bg-ink/5 text-ink text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
+              >
+                <Pencil className="size-3" />
+                <span>Edit Sizing Profile</span>
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-3 gap-3 mt-5">
-            {displayMeasurements.map((m) => (
-              <div key={m.label} className="glass rounded-xl p-3">
-                <p className="text-[9px] font-mono text-ink/50 uppercase tracking-wider">
-                  {m.label}
+          {sizingNotice && !isEditingSizing && (
+            <div
+              role="status"
+              className="mt-3 rounded-2xl bg-ink/[0.04] border border-ink/8 px-3.5 py-2.5 flex items-center gap-2 text-xs text-ink"
+            >
+              <CheckCircle2 className="size-4 text-navy dark:text-lime shrink-0" />
+              <span>{sizingNotice}</span>
+            </div>
+          )}
+
+          {sizingError && !isEditingSizing && (
+            <div
+              role="alert"
+              className="mt-3 rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 flex items-start gap-2 text-xs text-ink"
+            >
+              <AlertCircle className="size-4 text-destructive shrink-0 mt-0.5" />
+              <p>{sizingError}</p>
+            </div>
+          )}
+
+          {canOfferLocalImport && (
+            <div className="mt-4 rounded-2xl border border-navy/20 bg-ink/[0.03] p-4 space-y-3">
+              <div>
+                <p className="text-xs font-semibold text-ink">Import device sizing profile?</p>
+                <p className="text-xs text-zinc-soft mt-1 leading-relaxed">
+                  You have sizing measurements saved on this device. Importing will save them to
+                  your Atelier account so they stay available across devices.
                 </p>
-                <p className="font-serif text-lg mt-1 text-ink">{m.value}</p>
               </div>
-            ))}
-          </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={isImportingLocal || isSavingSizing}
+                  onClick={handleImportLocalSizing}
+                  className="px-4 py-2 rounded-full bg-navy text-white text-xs font-medium active:scale-[0.98] transition disabled:opacity-60"
+                >
+                  {isImportingLocal ? "Importing…" : "Import to Account"}
+                </button>
+                <button
+                  type="button"
+                  disabled={isImportingLocal || isSavingSizing}
+                  onClick={handleDeclineLocalImport}
+                  className="px-4 py-2 rounded-full border border-ink/15 hover:bg-ink/5 text-ink text-xs font-medium transition disabled:opacity-60"
+                >
+                  Keep Local Only
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isEditingSizing ? (
+            <>
+              {hasSizingGuide && (
+                <div className="mt-4 rounded-2xl bg-ink/[0.03] border border-ink/8 p-3.5 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-ink tabular-nums">
+                      {activeSizingGuide?.selectedSize
+                        ? `Selected Size · ${activeSizingGuide.selectedSize}`
+                        : activeSizingGuide?.suggestedSize
+                          ? `Approx. Suggested Size · ${activeSizingGuide.suggestedSize}`
+                          : "Body Reference Saved"}
+                    </span>
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-ink/[0.06] text-ink/80 font-medium">
+                      {activeSizingGuide?.selectedSize ? "Custom" : "Approximate Estimate"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-soft tabular-nums">
+                    {[
+                      activeSizingGuide?.heightUnit === "cm" && activeSizingGuide.heightCm
+                        ? `Height ${activeSizingGuide.heightCm} cm`
+                        : activeSizingGuide?.heightUnit === "ft_in" &&
+                            (activeSizingGuide.heightFeet || activeSizingGuide.heightInches)
+                          ? `Height ${activeSizingGuide.heightFeet || "0"} ft ${activeSizingGuide.heightInches || "0"} in`
+                          : null,
+                      activeSizingGuide?.weightValue
+                        ? `Weight ${activeSizingGuide.weightValue} ${activeSizingGuide.weightUnit}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") ||
+                      "Approximate estimate only — can be overridden with manual measurements."}
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <p className="text-xs font-medium text-zinc-soft mb-2.5">Manual Measurements</p>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {displayMeasurements.map((m) => (
+                    <div
+                      key={m.label}
+                      className="bg-ink/[0.03] border border-ink/8 rounded-2xl p-3"
+                    >
+                      <p className="text-xs font-medium text-ink">{m.label}</p>
+                      <p className="font-sans text-sm font-normal tabular-nums mt-1 text-ink/80">
+                        {m.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={handleSaveSizing} noValidate className="mt-4 space-y-4">
+              {sizingError && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 flex items-start gap-2 text-xs text-ink"
+                >
+                  <AlertCircle className="size-4 text-destructive shrink-0 mt-0.5" />
+                  <p>{sizingError}</p>
+                </div>
+              )}
+
+              {/* Guided Size Suggestion */}
+              <div className="rounded-2xl bg-ink/[0.03] border border-ink/8 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">Guided Size Suggestion</span>
+                  <span className="text-[11px] text-zinc-soft">Optional · Estimate only</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="sizing-height" className="text-xs font-medium text-ink">
+                        Height
+                      </label>
+                      <div className="flex rounded-full bg-ink/[0.06] p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setHeightUnit("cm")}
+                          className={`px-2.5 py-0.5 rounded-full transition ${
+                            heightUnit === "cm"
+                              ? "bg-navy text-white font-medium"
+                              : "text-zinc-soft hover:text-ink"
+                          }`}
+                        >
+                          cm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHeightUnit("ft_in")}
+                          className={`px-2.5 py-0.5 rounded-full transition ${
+                            heightUnit === "ft_in"
+                              ? "bg-navy text-white font-medium"
+                              : "text-zinc-soft hover:text-ink"
+                          }`}
+                        >
+                          ft/in
+                        </button>
+                      </div>
+                    </div>
+                    {heightUnit === "cm" ? (
+                      <input
+                        id="sizing-height"
+                        type="number"
+                        inputMode="decimal"
+                        placeholder="e.g. 175"
+                        value={heightCm}
+                        onChange={(e) => setHeightCm(e.target.value)}
+                        className="w-full rounded-xl bg-offwhite border border-ink/12 px-3 py-2 text-sm tabular-nums text-ink placeholder:text-zinc-soft/70 outline-none focus:ring-1 focus:ring-navy"
+                      />
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          id="sizing-height"
+                          type="number"
+                          inputMode="numeric"
+                          placeholder="ft (e.g. 5)"
+                          value={heightFeet}
+                          onChange={(e) => setHeightFeet(e.target.value)}
+                          className="w-full rounded-xl bg-offwhite border border-ink/12 px-3 py-2 text-sm tabular-nums text-ink placeholder:text-zinc-soft/70 outline-none focus:ring-1 focus:ring-navy"
+                        />
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          placeholder="in (e.g. 9)"
+                          aria-label="Height inches"
+                          value={heightInches}
+                          onChange={(e) => setHeightInches(e.target.value)}
+                          className="w-full rounded-xl bg-offwhite border border-ink/12 px-3 py-2 text-sm tabular-nums text-ink placeholder:text-zinc-soft/70 outline-none focus:ring-1 focus:ring-navy"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="sizing-weight" className="text-xs font-medium text-ink">
+                        Weight
+                      </label>
+                      <div className="flex rounded-full bg-ink/[0.06] p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setWeightUnit("kg")}
+                          className={`px-2.5 py-0.5 rounded-full transition ${
+                            weightUnit === "kg"
+                              ? "bg-navy text-white font-medium"
+                              : "text-zinc-soft hover:text-ink"
+                          }`}
+                        >
+                          kg
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWeightUnit("lb")}
+                          className={`px-2.5 py-0.5 rounded-full transition ${
+                            weightUnit === "lb"
+                              ? "bg-navy text-white font-medium"
+                              : "text-zinc-soft hover:text-ink"
+                          }`}
+                        >
+                          lb
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      id="sizing-weight"
+                      type="number"
+                      inputMode="decimal"
+                      placeholder={weightUnit === "kg" ? "e.g. 70" : "e.g. 154"}
+                      value={weightValue}
+                      onChange={(e) => setWeightValue(e.target.value)}
+                      className="w-full rounded-xl bg-offwhite border border-ink/12 px-3 py-2 text-sm tabular-nums text-ink placeholder:text-zinc-soft/70 outline-none focus:ring-1 focus:ring-navy"
+                    />
+                  </div>
+                </div>
+
+                {liveSuggestedSize && (
+                  <div className="rounded-xl bg-ink/[0.04] border border-ink/8 px-3.5 py-2.5 space-y-1">
+                    <p className="text-xs text-ink">
+                      Approximate suggested size:{" "}
+                      <span className="font-semibold">{liveSuggestedSize}</span>
+                    </p>
+                    <p className="text-[11px] text-zinc-soft leading-relaxed">
+                      Estimate only based on height &amp; weight — not a body measurement or
+                      guaranteed fit. Manual measurements below are never overwritten.
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-medium text-ink">
+                      Preferred Size (optional override)
+                    </span>
+                    {selectedSize && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSize("")}
+                        className="text-[11px] text-zinc-soft hover:text-ink"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SIZE_OPTIONS.map((size) => {
+                      const isSelected = selectedSize === size;
+                      const isSuggested = !selectedSize && liveSuggestedSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => setSelectedSize(isSelected ? "" : size)}
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                            isSelected
+                              ? "bg-navy text-white"
+                              : isSuggested
+                                ? "bg-ink/[0.08] text-ink ring-1 ring-navy/40"
+                                : "bg-ink/[0.04] text-ink/80 hover:bg-ink/[0.08]"
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Manual Measurements */}
+              <div className="rounded-2xl bg-ink/[0.03] border border-ink/8 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink">Manual Measurements</span>
+                  <div className="flex rounded-full bg-ink/[0.06] p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setMeasurementUnit("in")}
+                      className={`px-2.5 py-0.5 rounded-full transition ${
+                        measurementUnit === "in"
+                          ? "bg-navy text-white font-medium"
+                          : "text-zinc-soft hover:text-ink"
+                      }`}
+                    >
+                      in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMeasurementUnit("cm")}
+                      className={`px-2.5 py-0.5 rounded-full transition ${
+                        measurementUnit === "cm"
+                          ? "bg-navy text-white font-medium"
+                          : "text-zinc-soft hover:text-ink"
+                      }`}
+                    >
+                      cm
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  {MEASUREMENT_FIELDS.map((field) => (
+                    <div key={field}>
+                      <label
+                        htmlFor={`measure-${field.toLowerCase()}`}
+                        className="block text-xs font-medium text-ink mb-1"
+                      >
+                        {field}{" "}
+                        <span className="font-normal text-zinc-soft">({measurementUnit})</span>
+                      </label>
+                      <input
+                        id={`measure-${field.toLowerCase()}`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.5"
+                        placeholder="Optional"
+                        value={manualDraft[field] ?? ""}
+                        onChange={(e) =>
+                          setManualDraft((prev) => ({ ...prev, [field]: e.target.value }))
+                        }
+                        className="w-full rounded-xl bg-offwhite border border-ink/12 px-3 py-2 text-sm tabular-nums text-ink placeholder:text-zinc-soft/70 outline-none focus:ring-1 focus:ring-navy"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={isSavingSizing}
+                  className="flex-1 py-3 rounded-full bg-navy text-white text-xs font-medium active:scale-[0.98] transition disabled:opacity-60"
+                >
+                  {isSavingSizing ? "Saving…" : "Save Sizing Profile"}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingSizing}
+                  onClick={cancelEditingSizing}
+                  className="px-5 py-3 rounded-full border border-ink/15 text-ink text-xs font-medium hover:bg-ink/5 transition disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
 
       <section className="px-6 mt-6 pb-36 animate-reveal [animation-delay:200ms]">
-        <h3 className="text-[10px] font-mono uppercase tracking-widest text-zinc-soft mb-3">
+        <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-soft mb-3">
           Account
         </h3>
         {signOutError && (
@@ -501,6 +1106,16 @@ function Profile() {
           </p>
         )}
         <div className="glass-card rounded-2xl divide-y divide-ink/5">
+          {user?.email && (
+            <div className="w-full px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 shrink-0">
+                <Mail className="size-4 text-ink" />
+                <span className="text-sm font-medium">Account Email</span>
+              </div>
+              <span className="text-xs text-zinc-soft text-right break-all">{user.email}</span>
+            </div>
+          )}
+
           <Link
             to="/discover"
             search={{ saved: true }}

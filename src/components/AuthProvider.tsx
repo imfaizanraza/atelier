@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { normalizeCloudSizingProfile, type CloudSizingProfile } from "@/lib/atelier-store";
 
 export type CustomerProfile = {
   id: string;
@@ -9,6 +10,7 @@ export type CustomerProfile = {
   neighborhood: string;
   avatar_path: string | null;
   style_preferences: string[];
+  sizing_profile: CloudSizingProfile | null;
   created_at: string;
 };
 
@@ -40,25 +42,64 @@ type AuthContextValue = {
   signIn: (params: SignInParams) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (params: UpdateProfileParams) => Promise<void>;
+  updateSizingProfile: (sizingProfile: CloudSizingProfile) => Promise<void>;
 };
 
 const AVATAR_BUCKET = "profile-avatars";
+const PROFILE_SELECT_WITH_SIZING =
+  "id, role, display_name, neighborhood, avatar_path, style_preferences, sizing_profile, created_at";
+const PROFILE_SELECT_BASE =
+  "id, role, display_name, neighborhood, avatar_path, style_preferences, created_at";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function isMissingSizingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "PGRST204" ||
+    error.code === "42703" ||
+    Boolean(error.message?.includes("sizing_profile"))
+  );
+}
+
+function toCustomerProfile(row: Record<string, unknown>): CustomerProfile {
+  return {
+    id: String(row.id),
+    role: (row.role as CustomerProfile["role"]) ?? "customer",
+    display_name: typeof row.display_name === "string" ? row.display_name : "",
+    neighborhood: typeof row.neighborhood === "string" ? row.neighborhood : "",
+    avatar_path: typeof row.avatar_path === "string" ? row.avatar_path : null,
+    style_preferences: Array.isArray(row.style_preferences)
+      ? row.style_preferences.filter((item): item is string => typeof item === "string")
+      : [],
+    sizing_profile: normalizeCloudSizingProfile(row.sizing_profile),
+    created_at: typeof row.created_at === "string" ? row.created_at : new Date().toISOString(),
+  };
+}
 
 async function fetchCustomerProfile(userId: string): Promise<CustomerProfile | null> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, display_name, neighborhood, avatar_path, style_preferences, created_at")
+    .select(PROFILE_SELECT_WITH_SIZING)
     .eq("id", userId)
     .maybeSingle();
+
+  if (error && isMissingSizingColumnError(error)) {
+    const fallback = await supabase
+      .from("profiles")
+      .select(PROFILE_SELECT_BASE)
+      .eq("id", userId)
+      .maybeSingle();
+    if (fallback.error || !fallback.data) return null;
+    return toCustomerProfile(fallback.data as Record<string, unknown>);
+  }
 
   if (error || !data) {
     return null;
   }
 
-  return data as CustomerProfile;
+  return toCustomerProfile(data as Record<string, unknown>);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -217,14 +258,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update(payload)
         .eq("id", user.id)
-        .select("id, role, display_name, neighborhood, avatar_path, style_preferences, created_at")
+        .select(PROFILE_SELECT_WITH_SIZING)
         .single();
+
+      if (error && isMissingSizingColumnError(error)) {
+        const fallback = await supabase
+          .from("profiles")
+          .update(payload)
+          .eq("id", user.id)
+          .select(PROFILE_SELECT_BASE)
+          .single();
+
+        if (fallback.error || !fallback.data) {
+          throw new Error(fallback.error?.message ?? "Unable to save profile changes.");
+        }
+        setProfile(toCustomerProfile(fallback.data as Record<string, unknown>));
+        return;
+      }
 
       if (error || !data) {
         throw new Error(error?.message ?? "Unable to save profile changes.");
       }
 
-      setProfile(data as CustomerProfile);
+      setProfile(toCustomerProfile(data as Record<string, unknown>));
+    },
+    [user],
+  );
+
+  const updateSizingProfile = useCallback(
+    async (sizingProfile: CloudSizingProfile) => {
+      if (!user) {
+        throw new Error("Please sign in to save your sizing profile to your account.");
+      }
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ sizing_profile: sizingProfile })
+        .eq("id", user.id)
+        .select(PROFILE_SELECT_WITH_SIZING)
+        .single();
+
+      if (error && isMissingSizingColumnError(error)) {
+        throw new Error(
+          "Cloud sizing storage requires applying migration 005_profile_sizing_profile.sql to Supabase.",
+        );
+      }
+
+      if (error || !data) {
+        throw new Error(error?.message ?? "Unable to save sizing profile to your account.");
+      }
+
+      setProfile(toCustomerProfile(data as Record<string, unknown>));
     },
     [user],
   );
@@ -241,6 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signOut,
         updateProfile,
+        updateSizingProfile,
       }}
     >
       {children}

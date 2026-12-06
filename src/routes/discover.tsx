@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Heart, Search } from "lucide-react";
+import { ArrowLeft, Heart, Search, X } from "lucide-react";
 import { MobileFrame } from "@/components/MobileFrame";
 import { TopBar } from "@/components/TopBar";
 import { BottomDock } from "@/components/BottomDock";
 import { Button } from "@/components/ui/button";
 import { catalogItems, toggleSavedLook, useSavedLookIds } from "@/lib/atelier-store";
+
+type CatalogLook = (typeof catalogItems)[number];
 
 export const Route = createFileRoute("/discover")({
   validateSearch: (
@@ -24,6 +26,7 @@ const filters = ["All", "Co-ords", "Shirts", "Blazers", "Trousers", "Knitwear"];
 function Discover() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [selectedLook, setSelectedLook] = useState<CatalogLook | null>(null);
   const savedIds = useSavedLookIds();
   const { saved: savedOnly, fromUpload, tailor } = Route.useSearch();
   const filteredItems = useMemo(
@@ -45,15 +48,15 @@ function Discover() {
       <section className="px-6 pt-2 pb-4 animate-reveal">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <span className="text-[10px] font-mono text-zinc-soft uppercase tracking-widest">
-              Catalog
+            <span className="text-[10px] font-medium text-zinc-soft uppercase tracking-[0.12em]">
+              Curated Lookbook
             </span>
             <h1 className="font-serif text-4xl italic leading-tight mt-1">
               {savedOnly ? "Saved looks." : "Discover."}
             </h1>
           </div>
           <Link to="/tailors" className="text-xs font-medium border-b border-ink/20 pb-0.5 mb-1">
-            Demo Tailors
+            Explore Studios
           </Link>
         </div>
       </section>
@@ -96,7 +99,7 @@ function Discover() {
             onClick={() => setCategory(filter)}
             aria-pressed={category === filter}
             className={`h-auto px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap ${
-              category === filter ? "glass-ink text-white" : "glass-tint text-ink"
+              category === filter ? "bg-navy text-white" : "glass-tint text-ink"
             }`}
           >
             {filter}
@@ -114,11 +117,11 @@ function Discover() {
                   key={item.id}
                   className={`relative rounded-2xl overflow-hidden glass-card ${index % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`}
                 >
-                  <Link
-                    to="/upload"
-                    search={tailor ? { look: item.id, tailor } : { look: item.id }}
-                    aria-label={`Select ${item.title} for custom request`}
-                    className="block w-full h-full group"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLook(item)}
+                    aria-label={`Inspect ${item.title}`}
+                    className="block w-full h-full group text-left"
                   >
                     <img
                       src={item.img}
@@ -126,17 +129,15 @@ function Discover() {
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
                     <div className="absolute inset-x-0 bottom-0 flex min-h-16 items-end justify-between gap-2 p-3">
                       <div className="min-w-0">
                         <p className="text-white text-xs font-medium tracking-tight truncate">
                           {item.title}
                         </p>
-                        <span className="text-[9px] font-mono text-lime uppercase tracking-wider">
-                          Recreate →
-                        </span>
+                        <span className="text-[10px] text-white/75">{item.category}</span>
                       </div>
-                      <span className="text-[9px] font-mono text-white/90 whitespace-nowrap">
+                      <span className="text-[11px] font-medium tabular-nums text-white/95 whitespace-nowrap">
                         {item.price.toLocaleString("en-IN", {
                           style: "currency",
                           currency: "INR",
@@ -144,7 +145,7 @@ function Discover() {
                         })}
                       </span>
                     </div>
-                  </Link>
+                  </button>
                   <Button
                     type="button"
                     variant="ghost"
@@ -180,6 +181,84 @@ function Discover() {
       </section>
 
       <BottomDock />
+
+      {selectedLook && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="look-modal-title"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          onClick={() => setSelectedLook(null)}
+        >
+          <div
+            className="w-full max-w-[400px] bg-offwhite text-ink rounded-3xl p-5 border border-ink/10 shadow-2xl space-y-4 animate-reveal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
+                  {selectedLook.category} · Demo Look
+                </span>
+                <h2 id="look-modal-title" className="font-serif text-2xl leading-tight mt-0.5">
+                  {selectedLook.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLook(null)}
+                aria-label="Close look details"
+                className="size-8 rounded-full bg-ink/5 hover:bg-ink/10 flex items-center justify-center text-ink transition"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-ink/5">
+              <img
+                src={selectedLook.img}
+                alt={selectedLook.title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-zinc-soft">Illustrative starting estimate</span>
+              <span className="font-semibold tabular-nums text-ink">
+                {selectedLook.price.toLocaleString("en-IN", {
+                  style: "currency",
+                  currency: "INR",
+                  maximumFractionDigits: 0,
+                })}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => toggleSavedLook(selectedLook.id)}
+                className={`px-4 py-2.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 border transition ${
+                  savedIds.includes(selectedLook.id)
+                    ? "border-navy bg-navy/10 text-ink"
+                    : "border-ink/15 text-ink hover:bg-ink/5"
+                }`}
+              >
+                <Heart
+                  className={`size-3.5 ${savedIds.includes(selectedLook.id) ? "fill-current" : ""}`}
+                />
+                <span>{savedIds.includes(selectedLook.id) ? "Saved" : "Save"}</span>
+              </button>
+              <Link
+                to="/upload"
+                search={tailor ? { look: selectedLook.id, tailor } : { look: selectedLook.id }}
+                onClick={() => setSelectedLook(null)}
+                className="flex-1 py-2.5 px-4 rounded-full bg-navy text-white text-xs font-medium text-center hover:opacity-95 transition"
+              >
+                Recreate This Look
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </MobileFrame>
   );
 }

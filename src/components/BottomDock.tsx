@@ -16,8 +16,8 @@ export function BottomDock() {
   const { user, avatarUrl } = useAuth();
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-48px)] max-w-[382px] z-50 pointer-events-none">
-      <div className="glass-dark rounded-full px-3 py-2.5 flex items-center justify-between pointer-events-auto">
+    <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-40px)] max-w-[386px] z-50 pointer-events-none">
+      <div className="bg-[#0C1A2B]/94 backdrop-blur-xl border border-white/12 rounded-full px-3.5 py-2 flex items-center justify-between gap-1 shadow-[0_10px_28px_rgba(12,26,43,0.28)] pointer-events-auto">
         {items.map((item) => {
           const active = pathname === item.to;
           if (item.primary) {
@@ -25,20 +25,25 @@ export function BottomDock() {
               <Link
                 key={item.to}
                 to={item.to as "/"}
-                className="size-12 rounded-full bg-lime text-[#121311] ring-2 ring-[#191a18] flex items-center justify-center -mt-6 shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime active:scale-95 transition relative overflow-hidden"
+                className="size-[50px] rounded-full bg-lime text-[#0C1A2B] ring-[3px] ring-[#0C1A2B] flex items-center justify-center -mt-5 shadow-[0_6px_18px_rgba(12,26,43,0.32)] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime active:scale-95 transition-all shrink-0"
                 aria-label={item.label}
+                title="Upload outfit inspiration"
               >
-                <div className="absolute inset-x-0 h-3 bg-gradient-to-b from-transparent via-white/40 to-transparent animate-scanline pointer-events-none" />
-                <item.icon className="size-[22px] text-[#121311] relative" strokeWidth={2.75} />
+                <item.icon className="size-[21px] text-[#0C1A2B]" strokeWidth={2.5} />
               </Link>
             );
           }
           if (item.to === "/profile") {
             if (user && avatarUrl) {
               return (
-                <Link key={item.to} to={item.to as "/"} className="p-1" aria-label={item.label}>
+                <Link
+                  key={item.to}
+                  to={item.to as "/"}
+                  className="p-2 flex items-center justify-center"
+                  aria-label={item.label}
+                >
                   <div
-                    className={`size-8 rounded-full overflow-hidden ring-1 ${active ? "ring-lime" : "ring-white/10"}`}
+                    className={`size-8 rounded-full overflow-hidden ring-1 ${active ? "ring-lime" : "ring-white/15"}`}
                   >
                     <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
                   </div>
@@ -49,7 +54,7 @@ export function BottomDock() {
               <Link
                 key={item.to}
                 to={item.to as "/"}
-                className={`p-3 flex items-center justify-center transition-colors ${active ? "text-lime" : "text-white/70 hover:text-white"}`}
+                className={`p-2.5 flex items-center justify-center transition-colors ${active ? "text-lime" : "text-white/70 hover:text-white"}`}
                 aria-label={item.label}
               >
                 <item.icon className="size-5" strokeWidth={2} />
@@ -60,7 +65,7 @@ export function BottomDock() {
             <Link
               key={item.to}
               to={item.to as "/"}
-              className={`p-3 flex items-center justify-center transition-colors ${active ? "text-lime" : "text-white/70 hover:text-white"}`}
+              className={`p-2.5 flex items-center justify-center transition-colors ${active ? "text-lime" : "text-white/70 hover:text-white"}`}
               aria-label={item.label}
             >
               <item.icon className="size-5" strokeWidth={2} />

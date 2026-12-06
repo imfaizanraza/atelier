@@ -37,6 +37,7 @@
   --color-beige: var(--beige);
   --color-offwhite: var(--offwhite);
   --color-ink: var(--ink);
+  --color-navy: var(--navy);
   --color-lime: var(--lime);
   --color-zinc-soft: var(--zinc-soft);
 
@@ -48,12 +49,13 @@
 :root {
   --radius: 1rem;
 
-  /* Atelier palette (verbatim from chosen direction) */
+  /* Atelier palette */
   --offwhite: #fdfcfb;
   --beige: #f7f4f0;
   --ink: #1a1a1a;
-  --glass-deep: #191a18;
-  --lime: #d9f99d;
+  --navy: #0c1a2b;
+  --glass-deep: #0c1a2b;
+  --lime: #b6ff3b;
   --zinc-soft: #71717a;
   --glass-surface: color-mix(in oklab, white 55%, transparent);
   --glass-edge: color-mix(in oklab, white 60%, transparent);
@@ -98,6 +100,7 @@
   --offwhite: #171816;
   --beige: #1f211e;
   --ink: #f2f1ed;
+  --navy: #0c1a2b;
   --zinc-soft: #aaa9a1;
   --glass-surface: color-mix(in oklab, #343631 72%, transparent);
   --glass-edge: color-mix(in oklab, #f2f1ed 14%, transparent);

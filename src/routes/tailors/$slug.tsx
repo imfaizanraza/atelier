@@ -9,6 +9,7 @@ import {
   resolveDemoImageUrl,
   resolveStudioAvatar,
 } from "@/lib/atelier-demo";
+import { ATELIER_IMAGES } from "@/lib/reference-assets";
 
 export const Route = createFileRoute("/tailors/$slug")({
   component: TailorDetail,
@@ -228,6 +229,39 @@ function TailorDetail() {
                 </p>
               </div>
             )}
+          </section>
+
+          <section className="px-6 mt-7 animate-reveal [animation-delay:160ms]">
+            <div className="mb-3">
+              <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
+                Studio Craft
+              </span>
+              <h2 className="font-serif text-xl mt-0.5">Materials &amp; Workshop</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="glass-card rounded-2xl p-2.5 space-y-2">
+                <div className="aspect-[4/3] rounded-xl overflow-hidden bg-ink/5">
+                  <img
+                    src={ATELIER_IMAGES.studioWorkshop.bastedFitting.src}
+                    alt="Basted garment fitting in tailoring workshop"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <p className="text-[11px] font-medium text-ink px-1">Basted Trial Fitting</p>
+              </div>
+              <div className="glass-card rounded-2xl p-2.5 space-y-2">
+                <div className="aspect-[4/3] rounded-xl overflow-hidden bg-ink/5">
+                  <img
+                    src={ATELIER_IMAGES.studioWorkshop.threadPalette.src}
+                    alt="Curated tailoring thread palette"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <p className="text-[11px] font-medium text-ink px-1">Thread &amp; Trim Matching</p>
+              </div>
+            </div>
           </section>
 
           <section className="px-6 mt-7 pb-36 animate-reveal [animation-delay:200ms]">

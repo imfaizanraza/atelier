@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import heroImg from "@/assets/hero-editorial.jpg";
 import moodLinen from "@/assets/mood-linen.jpg";
 import moodOldMoney from "@/assets/mood-oldmoney.jpg";
-import moodSeoul from "@/assets/mood-seoul.jpg";
 import tailor1Final from "@/assets/tailor1-final.jpg";
 import tailor2Studio from "@/assets/tailor2-studio.jpg";
+import { ATELIER_IMAGES } from "@/lib/reference-assets";
 
 const ORDER_KEY = "atelier.orders.v1";
 const SAVED_LOOKS_KEY = "atelier.saved-looks.v1";
 const MEASUREMENTS_KEY = "atelier.measurements.v1";
+const SIZING_GUIDE_KEY = "atelier.sizing-guide.v1";
 const UPLOAD_DRAFT_KEY = "atelier.upload-draft.v1";
 const DEMO_WORKFLOWS_KEY = "atelier.demo-workflows.v1";
 const DATABASE_NAME = "atelier.mvp.v1";
@@ -27,10 +28,24 @@ export const catalogItems = [
   },
   {
     id: "seoul-oversized",
-    img: moodSeoul,
+    img: ATELIER_IMAGES.discoverLooks.seoulOversized.src,
     title: "Seoul Oversized Shirt",
     category: "Shirts",
     price: 3100,
+  },
+  {
+    id: "structured-wool-blazer",
+    img: ATELIER_IMAGES.discoverLooks.structuredWoolBlazer.src,
+    title: "Structured Wool Blazer",
+    category: "Blazers",
+    price: 5800,
+  },
+  {
+    id: "off-duty-poplin",
+    img: ATELIER_IMAGES.discoverLooks.offDutyPoplin.src,
+    title: "Crisp Poplin & Silk Scarf",
+    category: "Shirts",
+    price: 3400,
   },
   {
     id: "linen-coord",
@@ -78,6 +93,47 @@ export type SavedOrder = {
   preferredTailorName?: string;
 };
 export type SizingMeasurements = Record<string, string>;
+export type HeightUnit = "cm" | "ft_in";
+export type WeightUnit = "kg" | "lb";
+export type MeasurementUnit = "in" | "cm";
+export type SizingGuideProfile = {
+  heightUnit: HeightUnit;
+  heightCm: string;
+  heightFeet: string;
+  heightInches: string;
+  weightUnit: WeightUnit;
+  weightValue: string;
+  suggestedSize: string;
+  selectedSize: string;
+  measurementUnit: MeasurementUnit;
+};
+
+export type CloudSizingProfile = {
+  heightUnit: HeightUnit;
+  heightCm: string;
+  heightFeet: string;
+  heightInches: string;
+  weightUnit: WeightUnit;
+  weightValue: string;
+  suggestedSize: string;
+  selectedSize: string;
+  sizeSource: "estimated" | "manual" | null;
+  measurementUnit: MeasurementUnit;
+  measurements: SizingMeasurements;
+  updatedAt: string;
+};
+
+export const DEFAULT_SIZING_GUIDE: SizingGuideProfile = {
+  heightUnit: "cm",
+  heightCm: "",
+  heightFeet: "",
+  heightInches: "",
+  weightUnit: "kg",
+  weightValue: "",
+  suggestedSize: "",
+  selectedSize: "",
+  measurementUnit: "in",
+};
 export type StoredReferenceImage = { id: string; name: string; type: string; blob: Blob };
 export type UploadDraft = {
   garment: string;
@@ -253,6 +309,173 @@ export function readSizingMeasurements(): SizingMeasurements | null {
 export function saveSizingMeasurements(measurements: SizingMeasurements) {
   window.localStorage.setItem(MEASUREMENTS_KEY, JSON.stringify(measurements));
   notifyStorageChange();
+}
+
+export function useSizingMeasurements(): SizingMeasurements | null {
+  return useStoredValue(MEASUREMENTS_KEY, readSizingMeasurements, null);
+}
+
+export function readSizingGuideProfile(): SizingGuideProfile | null {
+  const value = readStoredValue<unknown>(SIZING_GUIDE_KEY, null);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const candidate = value as Partial<SizingGuideProfile>;
+  return {
+    heightUnit: candidate.heightUnit === "ft_in" ? "ft_in" : "cm",
+    heightCm: typeof candidate.heightCm === "string" ? candidate.heightCm : "",
+    heightFeet: typeof candidate.heightFeet === "string" ? candidate.heightFeet : "",
+    heightInches: typeof candidate.heightInches === "string" ? candidate.heightInches : "",
+    weightUnit: candidate.weightUnit === "lb" ? "lb" : "kg",
+    weightValue: typeof candidate.weightValue === "string" ? candidate.weightValue : "",
+    suggestedSize: typeof candidate.suggestedSize === "string" ? candidate.suggestedSize : "",
+    selectedSize: typeof candidate.selectedSize === "string" ? candidate.selectedSize : "",
+    measurementUnit: candidate.measurementUnit === "cm" ? "cm" : "in",
+  };
+}
+
+export function saveSizingGuideProfile(profile: SizingGuideProfile) {
+  window.localStorage.setItem(SIZING_GUIDE_KEY, JSON.stringify(profile));
+  notifyStorageChange();
+}
+
+export function useSizingGuideProfile(): SizingGuideProfile | null {
+  return useStoredValue(SIZING_GUIDE_KEY, readSizingGuideProfile, null);
+}
+
+export function estimateClothingSizeFromBody(
+  input: Pick<
+    SizingGuideProfile,
+    "heightUnit" | "heightCm" | "heightFeet" | "heightInches" | "weightUnit" | "weightValue"
+  >,
+): string | null {
+  let heightCm = 0;
+  if (input.heightUnit === "cm") {
+    heightCm = Number.parseFloat(input.heightCm);
+  } else {
+    const feet = Number.parseFloat(input.heightFeet || "0");
+    const inches = Number.parseFloat(input.heightInches || "0");
+    if (Number.isFinite(feet) && Number.isFinite(inches) && (feet > 0 || inches > 0)) {
+      heightCm = (feet * 12 + inches) * 2.54;
+    }
+  }
+
+  const rawWeight = Number.parseFloat(input.weightValue);
+  const weightKg = input.weightUnit === "lb" ? rawWeight * 0.45359237 : rawWeight;
+
+  if (!Number.isFinite(heightCm) || heightCm < 120 || heightCm > 230) return null;
+  if (!Number.isFinite(weightKg) || weightKg < 35 || weightKg > 180) return null;
+
+  // Approximate general sizing heuristic from height & weight (estimate only).
+  const frameScore = weightKg + (heightCm - 165) * 0.35;
+  if (frameScore < 53) return "XS";
+  if (frameScore < 62) return "S";
+  if (frameScore < 72) return "M";
+  if (frameScore < 83) return "L";
+  if (frameScore < 95) return "XL";
+  return "XXL";
+}
+
+export function normalizeCloudSizingProfile(raw: unknown): CloudSizingProfile | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const candidate = raw as Partial<CloudSizingProfile>;
+
+  const rawMeasurements = candidate.measurements;
+  const measurements: SizingMeasurements = {};
+  if (rawMeasurements && typeof rawMeasurements === "object" && !Array.isArray(rawMeasurements)) {
+    for (const [k, v] of Object.entries(rawMeasurements)) {
+      if (typeof v === "string" && v.trim()) {
+        measurements[k] = v.trim();
+      }
+    }
+  }
+
+  const selectedSize = typeof candidate.selectedSize === "string" ? candidate.selectedSize : "";
+  const suggestedSize = typeof candidate.suggestedSize === "string" ? candidate.suggestedSize : "";
+  const sizeSource: "estimated" | "manual" | null =
+    candidate.sizeSource === "manual" || candidate.sizeSource === "estimated"
+      ? candidate.sizeSource
+      : selectedSize
+        ? "manual"
+        : suggestedSize
+          ? "estimated"
+          : null;
+
+  return {
+    heightUnit: candidate.heightUnit === "ft_in" ? "ft_in" : "cm",
+    heightCm: typeof candidate.heightCm === "string" ? candidate.heightCm : "",
+    heightFeet: typeof candidate.heightFeet === "string" ? candidate.heightFeet : "",
+    heightInches: typeof candidate.heightInches === "string" ? candidate.heightInches : "",
+    weightUnit: candidate.weightUnit === "lb" ? "lb" : "kg",
+    weightValue: typeof candidate.weightValue === "string" ? candidate.weightValue : "",
+    suggestedSize,
+    selectedSize,
+    sizeSource,
+    measurementUnit: candidate.measurementUnit === "cm" ? "cm" : "in",
+    measurements,
+    updatedAt:
+      typeof candidate.updatedAt === "string" ? candidate.updatedAt : new Date().toISOString(),
+  };
+}
+
+export function hasLocalSizingData(
+  measurements: SizingMeasurements | null,
+  guide: SizingGuideProfile | null,
+): boolean {
+  const hasMeasurements = Boolean(
+    measurements &&
+    Object.values(measurements).some((v) => typeof v === "string" && v.trim() !== ""),
+  );
+  const hasGuide = Boolean(
+    guide &&
+    (guide.heightCm.trim() ||
+      guide.heightFeet.trim() ||
+      guide.heightInches.trim() ||
+      guide.weightValue.trim() ||
+      guide.suggestedSize.trim() ||
+      guide.selectedSize.trim()),
+  );
+  return hasMeasurements || hasGuide;
+}
+
+export function buildCloudSizingFromLocal(
+  measurements: SizingMeasurements | null,
+  guide: SizingGuideProfile | null,
+): CloudSizingProfile | null {
+  if (!hasLocalSizingData(measurements, guide)) return null;
+  const base = guide ?? DEFAULT_SIZING_GUIDE;
+  const cleanMeasurements: SizingMeasurements = {};
+  if (measurements) {
+    for (const [k, v] of Object.entries(measurements)) {
+      if (typeof v === "string" && v.trim()) {
+        cleanMeasurements[k] = v.trim();
+      }
+    }
+  }
+  return {
+    heightUnit: base.heightUnit,
+    heightCm: base.heightCm,
+    heightFeet: base.heightFeet,
+    heightInches: base.heightInches,
+    weightUnit: base.weightUnit,
+    weightValue: base.weightValue,
+    suggestedSize: base.suggestedSize,
+    selectedSize: base.selectedSize,
+    sizeSource: base.selectedSize ? "manual" : base.suggestedSize ? "estimated" : null,
+    measurementUnit: base.measurementUnit,
+    measurements: cleanMeasurements,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+const IMPORT_DECLINED_PREFIX = "atelier.sizing-import-declined.v1:";
+
+export function readSizingImportDeclined(userId: string): boolean {
+  if (typeof window === "undefined") return false;
+  return window.localStorage.getItem(`${IMPORT_DECLINED_PREFIX}${userId}`) === "1";
+}
+
+export function markSizingImportDeclined(userId: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(`${IMPORT_DECLINED_PREFIX}${userId}`, "1");
 }
 
 function openImageDatabase(): Promise<IDBDatabase> {

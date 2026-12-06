@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/AuthProvider";
 import { createCloudTailoringRequest, type CloudTailoringRequest } from "@/lib/atelier-cloud";
 import { fetchDemoStudioBySlug, resolveStudioAvatar } from "@/lib/atelier-demo";
+import { ATELIER_IMAGES } from "@/lib/reference-assets";
 import {
   catalogItems,
   clearUploadDraft,
@@ -705,6 +706,26 @@ function UploadPage() {
                 {selectedImages.length > 0 ? "Add More Images" : "Choose Files"}
               </Button>
             </div>
+
+            {selectedImages.length === 0 && (
+              <div className="mt-4 glass-card rounded-2xl p-3.5 flex items-center gap-3.5">
+                <div className="size-16 rounded-xl overflow-hidden bg-ink/5 shrink-0">
+                  <img
+                    src={ATELIER_IMAGES.uploadInspiration.briefExample.src}
+                    alt="Example tailoring moodboard with fabric swatches"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink">What makes a great reference?</p>
+                  <p className="text-[11px] text-zinc-soft mt-0.5 leading-relaxed">
+                    Include a full-silhouette look, close-up fabric texture, or collar/button
+                    details to help studios estimate accurately.
+                  </p>
+                </div>
+              </div>
+            )}
           </section>
 
           {errorMessage && (
