@@ -2,6 +2,8 @@
 
 > Dream it. We'll stitch it.
 
+[Live Demo – Visit Atelier](https://atelier.volov.workers.dev)
+
 Atelier is a full-stack custom tailoring marketplace prototype that bridges saved fashion inspiration (editorial looks, Pinterest moodboards, and reference photos) with bespoke garment creation. It solves the fragmented workflow of sending scattered screenshots over chat—giving customers a single workspace to upload references, capture garment preferences, explore studio portfolios, compare quotes, and track order stages.
 
 ---
@@ -12,9 +14,9 @@ Atelier is a full-stack custom tailoring marketplace prototype that bridges save
 | :---: | :---: | :---: |
 | ![Home](docs/screenshots/home.png) | ![Discover](docs/screenshots/discover.png) | ![Tailor Profile](docs/screenshots/tailor-profile.png) |
 
-| Inspiration Upload | Orders & Tracking |
-| :---: | :---: |
-| ![Inspiration Upload](docs/screenshots/upload.png) | ![Orders & Tracking](docs/screenshots/orders.png) |
+| Inspiration Upload | Orders & Tracking | Customer Profile |
+| :---: | :---: | :---: |
+| ![Inspiration Upload](docs/screenshots/upload.png) | ![Orders & Tracking](docs/screenshots/orders.png) | ![Customer Profile](docs/screenshots/profile.png) |
 
 ---
 
