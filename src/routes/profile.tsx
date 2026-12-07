@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  MapPin,
   Pencil,
   Ruler,
   User as UserIcon,
@@ -460,63 +461,69 @@ function Profile() {
 
       <section className="px-6 pt-2 pb-6 animate-reveal">
         {!isAuthReady ? (
-          <div className="flex items-center gap-4">
-            <div className="size-20 rounded-full glass animate-pulse" />
+          <div className="bg-beige/75 dark:bg-[#1a1a18] border border-border rounded-3xl p-5 flex items-center gap-4">
+            <div className="size-16 sm:size-[72px] rounded-full bg-ink/5 animate-pulse shrink-0" />
             <div className="space-y-2 flex-1">
-              <div className="h-6 w-36 rounded-lg glass animate-pulse" />
-              <div className="h-3 w-28 rounded-lg glass animate-pulse" />
+              <div className="h-6 w-36 rounded-lg bg-ink/5 animate-pulse" />
+              <div className="h-3 w-28 rounded-lg bg-ink/5 animate-pulse" />
             </div>
           </div>
         ) : user ? (
           <div className="space-y-4">
-            <div className="flex items-start gap-4">
-              <div className="size-16 sm:size-20 rounded-full overflow-hidden glass ring-1 ring-ink/10 shrink-0 flex items-center justify-center">
-                {displayedAvatar ? (
-                  <img
-                    src={displayedAvatar}
-                    alt={displayName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <UserIcon className="size-8 text-zinc-soft" />
-                )}
-              </div>
-              <div className="flex-1 min-w-0 pt-0.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h1 className="font-serif text-2xl leading-tight break-words inline-flex flex-wrap items-center gap-1.5">
-                      <span>{displayName}</span>
-                      <BadgeCheck
-                        className="size-4 text-[#191a18] fill-lime shrink-0"
-                        strokeWidth={2.5}
-                      />
-                    </h1>
-                    <p className="text-xs text-zinc-soft mt-1">{neighborhood}</p>
-                  </div>
-                  {!isEditing && (
-                    <button
-                      type="button"
-                      onClick={startEditing}
-                      className="px-3 py-1.5 rounded-full glass-card text-xs font-medium inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition"
-                    >
-                      <Pencil className="size-3" />
-                      <span>Edit</span>
-                    </button>
+            <div className="bg-beige/75 dark:bg-[#1a1a18] border border-border rounded-3xl p-5 shadow-[0_8px_24px_-12px_rgba(26,26,26,0.08)] dark:shadow-none">
+              <div className="flex items-start gap-4">
+                <div className="size-16 sm:size-[72px] rounded-full overflow-hidden bg-offwhite ring-1 ring-ink/10 shrink-0 flex items-center justify-center">
+                  {displayedAvatar ? (
+                    <img
+                      src={displayedAvatar}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon className="size-7 text-zinc-soft" />
                   )}
                 </div>
-                {preferences.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2.5">
-                    {preferences.map((pref) => (
-                      <span
-                        key={pref}
-                        className="px-2.5 py-0.5 glass text-[11px] font-medium rounded-full"
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <h1 className="font-serif text-2xl leading-tight break-words inline-flex flex-wrap items-center gap-1.5 text-ink">
+                        <span>{displayName}</span>
+                        <BadgeCheck
+                          className="size-4 text-[#191a18] fill-lime shrink-0"
+                          strokeWidth={2.5}
+                        />
+                      </h1>
+                      <p className="text-xs text-zinc-soft mt-1.5 flex items-center gap-1.5">
+                        <MapPin className="size-3 shrink-0" />
+                        <span>{neighborhood}</span>
+                      </p>
+                    </div>
+                    {!isEditing && (
+                      <button
+                        type="button"
+                        onClick={startEditing}
+                        className="px-3 py-1 rounded-full border border-border bg-offwhite/70 dark:bg-white/[0.04] hover:bg-ink/5 text-xs font-medium text-ink/85 inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition"
                       >
-                        {pref}
-                      </span>
-                    ))}
+                        <Pencil className="size-3" />
+                        <span>Edit</span>
+                      </button>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
+
+              {preferences.length > 0 && (
+                <div className="mt-4 pt-3.5 border-t border-border/70 flex flex-wrap gap-1.5">
+                  {preferences.map((pref) => (
+                    <span
+                      key={pref}
+                      className="px-2.5 py-0.5 rounded-full bg-offwhite/80 dark:bg-white/[0.05] border border-border text-[11px] font-medium text-ink/80"
+                    >
+                      {pref}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {profileNotice && !isEditing && (
@@ -704,16 +711,16 @@ function Profile() {
 
       {/* Sizing Profile */}
       <section className="px-6 animate-reveal [animation-delay:120ms]">
-        <div className="glass-card rounded-3xl p-5 border border-ink/8">
+        <div className="rounded-2xl bg-white/85 dark:bg-white/[0.02] border border-border/70 p-4">
           <div className="flex justify-between items-start gap-3">
             <div>
-              <div className="flex items-center gap-2">
-                <Ruler className="size-3.5 text-ink/70" />
-                <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
+              <div className="flex items-center gap-1.5">
+                <Ruler className="size-3 text-zinc-soft" />
+                <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-zinc-soft/90">
                   Sizing Profile
                 </span>
               </div>
-              <p className="font-serif text-xl mt-1.5 italic text-ink">
+              <p className="text-xs text-zinc-soft mt-0.5">
                 {isCloudSizing && !isAuthReady
                   ? "Loading account sizing…"
                   : hasManualMeasurements || hasSizingGuide
@@ -728,9 +735,9 @@ function Profile() {
                 type="button"
                 disabled={isCloudSizing && !isAuthReady}
                 onClick={startEditingSizing}
-                className="px-3.5 py-1.5 rounded-full border border-ink/15 hover:bg-ink/5 text-ink text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
+                className="px-2.5 py-1 rounded-full border border-border/80 hover:bg-ink/[0.04] text-ink/70 hover:text-ink text-[11px] font-medium inline-flex items-center gap-1 shrink-0 transition disabled:opacity-50"
               >
-                <Pencil className="size-3" />
+                <Pencil className="size-2.5" />
                 <span>Edit Sizing Profile</span>
               </button>
             )}
@@ -789,20 +796,20 @@ function Profile() {
           {!isEditingSizing ? (
             <>
               {hasSizingGuide && (
-                <div className="mt-4 rounded-2xl bg-ink/[0.03] border border-ink/8 p-3.5 space-y-1.5">
+                <div className="mt-3 rounded-xl bg-ink/[0.02] dark:bg-white/[0.02] border border-border/60 px-3 py-2 space-y-0.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-ink tabular-nums">
+                    <span className="text-xs font-medium text-ink/90 tabular-nums">
                       {activeSizingGuide?.selectedSize
                         ? `Selected Size · ${activeSizingGuide.selectedSize}`
                         : activeSizingGuide?.suggestedSize
                           ? `Approx. Suggested Size · ${activeSizingGuide.suggestedSize}`
                           : "Body Reference Saved"}
                     </span>
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-ink/[0.06] text-ink/80 font-medium">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-ink/[0.05] text-ink/70 font-medium">
                       {activeSizingGuide?.selectedSize ? "Custom" : "Approximate Estimate"}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-soft tabular-nums">
+                  <p className="text-[11px] text-zinc-soft tabular-nums leading-snug">
                     {[
                       activeSizingGuide?.heightUnit === "cm" && activeSizingGuide.heightCm
                         ? `Height ${activeSizingGuide.heightCm} cm`
@@ -821,16 +828,18 @@ function Profile() {
                 </div>
               )}
 
-              <div className="mt-4">
-                <p className="text-xs font-medium text-zinc-soft mb-2.5">Manual Measurements</p>
-                <div className="grid grid-cols-3 gap-2.5">
+              <div className="mt-3">
+                <p className="text-[11px] font-medium text-zinc-soft mb-1.5">Manual Measurements</p>
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {displayMeasurements.map((m) => (
                     <div
                       key={m.label}
-                      className="bg-ink/[0.03] border border-ink/8 rounded-2xl p-3"
+                      className="bg-ink/[0.02] dark:bg-white/[0.02] border border-border/60 rounded-xl px-2.5 py-2"
                     >
-                      <p className="text-xs font-medium text-ink">{m.label}</p>
-                      <p className="font-sans text-sm font-normal tabular-nums mt-1 text-ink/80">
+                      <p className="text-[11px] font-normal text-zinc-soft leading-tight">
+                        {m.label}
+                      </p>
+                      <p className="font-sans text-xs font-medium tabular-nums mt-0.5 text-ink/90 leading-tight">
                         {m.value}
                       </p>
                     </div>
