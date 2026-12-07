@@ -88,19 +88,8 @@ function TailorDetail() {
         </section>
       ) : (
         <>
-          <section className="px-6 pb-6 animate-reveal">
-            <div className="glass-card rounded-3xl p-5">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-[9px] font-mono px-2.5 py-0.5 bg-lime text-ink rounded-full uppercase tracking-wider">
-                  Illustrative Demo Profile
-                </span>
-                {isFallback && (
-                  <span className="text-[9px] font-mono text-zinc-soft uppercase tracking-wider">
-                    Offline Preview
-                  </span>
-                )}
-              </div>
-
+          <section className="px-6 pb-8 animate-reveal">
+            <div className="glass-card rounded-3xl p-6">
               <div className="flex items-center gap-4">
                 <div className="size-16 rounded-full overflow-hidden ring-1 ring-ink/10 shrink-0">
                   <img
@@ -111,8 +100,8 @@ function TailorDetail() {
                 </div>
                 <div className="min-w-0">
                   <h1 className="font-serif text-3xl leading-tight">{studio.studio_name}</h1>
-                  <p className="text-[11px] font-mono text-zinc-soft mt-1 flex items-center gap-1">
-                    <MapPin className="size-3 shrink-0" />
+                  <p className="text-xs text-zinc-soft mt-1.5 flex items-center gap-1.5">
+                    <MapPin className="size-3.5 shrink-0" />
                     <span>
                       {studio.specialty} · {studio.neighborhood}
                     </span>
@@ -120,18 +109,18 @@ function TailorDetail() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ink/5">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-ink/8">
                 <div className="flex flex-wrap gap-1.5">
                   {studio.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="glass px-2.5 py-0.5 text-[10px] font-medium rounded-full"
+                      className="bg-ink/[0.04] text-ink/85 px-2.5 py-0.5 text-[11px] font-medium rounded-full"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
-                <p className="text-xs font-mono">
+                <p className="text-xs font-medium tabular-nums text-ink">
                   Starts{" "}
                   {studio.starting_price_inr.toLocaleString("en-IN", {
                     style: "currency",
@@ -140,46 +129,53 @@ function TailorDetail() {
                   })}
                 </p>
               </div>
+              {isFallback && (
+                <p className="text-[11px] text-zinc-soft mt-3">
+                  Offline demo preview · Illustrative studio details
+                </p>
+              )}
             </div>
           </section>
 
           <section className="px-6 animate-reveal [animation-delay:120ms]">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <Sparkles className="size-3.5 text-ink" />
-                <h2 className="text-[10px] font-mono uppercase tracking-widest">Demo Portfolio</h2>
+                <Sparkles className="size-3.5 text-ink/70" />
+                <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
+                  Demo Portfolio
+                </h2>
               </div>
-              <span className="text-[10px] font-mono text-zinc-soft">
+              <span className="text-[11px] text-zinc-soft">
                 {studio.portfolio_items.length} piece
                 {studio.portfolio_items.length === 1 ? "" : "s"}
               </span>
             </div>
 
             {studio.portfolio_items.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {studio.portfolio_items.map((item) => {
                   const mainImg = resolveDemoImageUrl(item.image_path);
                   const refImg = resolveDemoImageUrl(item.reference_image_path);
 
                   return (
-                    <article key={item.id} className="glass-card rounded-3xl p-4">
-                      <div className="flex gap-2 mb-3">
+                    <article key={item.id} className="glass-card rounded-3xl p-5">
+                      <div className="flex gap-3 mb-4">
                         {refImg && (
-                          <div className="flex-1 aspect-[3/4] rounded-2xl overflow-hidden glass relative">
+                          <div className="flex-1 aspect-[3/4] rounded-2xl overflow-hidden bg-ink/5 relative">
                             <img
                               src={refImg}
                               alt={`${item.title} reference`}
                               loading="lazy"
                               className="w-full h-full object-cover"
                             />
-                            <span className="absolute bottom-2 left-2 text-[8px] font-mono px-1.5 py-0.5 glass rounded uppercase tracking-wider text-ink">
-                              Ref
+                            <span className="absolute bottom-2 left-2 text-[10px] font-medium px-2 py-0.5 glass rounded-full text-ink">
+                              Reference
                             </span>
                           </div>
                         )}
                         {mainImg && (
                           <div
-                            className={`${refImg ? "flex-1" : "w-full"} aspect-[3/4] rounded-2xl overflow-hidden glass relative`}
+                            className={`${refImg ? "flex-1" : "w-full"} aspect-[3/4] rounded-2xl overflow-hidden bg-ink/5 relative`}
                           >
                             <img
                               src={mainImg}
@@ -187,22 +183,22 @@ function TailorDetail() {
                               loading="lazy"
                               className="w-full h-full object-cover"
                             />
-                            <span className="absolute bottom-2 left-2 text-[8px] font-mono px-1.5 py-0.5 glass-dark text-white rounded uppercase tracking-wider">
+                            <span className="absolute bottom-2 left-2 text-[10px] font-medium px-2 py-0.5 glass-dark text-white rounded-full">
                               Sample Stitched
                             </span>
                           </div>
                         )}
                       </div>
 
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start justify-between gap-3">
                         <div>
-                          <span className="text-[9px] font-mono uppercase tracking-widest text-zinc-soft">
+                          <span className="text-[11px] font-medium text-zinc-soft">
                             {item.category}
                           </span>
                           <h3 className="font-serif text-xl leading-tight mt-0.5">{item.title}</h3>
                         </div>
                         {item.starting_price_inr !== null && (
-                          <span className="text-xs font-mono whitespace-nowrap">
+                          <span className="text-sm font-medium tabular-nums whitespace-nowrap text-ink">
                             {item.starting_price_inr.toLocaleString("en-IN", {
                               style: "currency",
                               currency: "INR",
@@ -212,7 +208,7 @@ function TailorDetail() {
                         )}
                       </div>
                       {item.description && (
-                        <p className="text-xs text-zinc-soft mt-2 leading-relaxed">
+                        <p className="text-xs text-zinc-soft mt-2.5 leading-relaxed">
                           {item.description}
                         </p>
                       )}

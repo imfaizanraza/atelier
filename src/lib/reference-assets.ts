@@ -4,11 +4,11 @@
 // (Pinterest/reference inspiration) and must be replaced or rights-verified before
 // public commercial deployment.
 
-import heroEditorialFallback from "@/assets/hero-editorial.jpg";
 import moodLinenCleared from "@/assets/mood-linen.jpg";
 import moodOldMoneyCleared from "@/assets/mood-oldmoney.jpg";
 import moodSeoulCleared from "@/assets/mood-seoul.jpg";
 import tailor1FinalCleared from "@/assets/tailor1-final.jpg";
+import tailor1RefCleared from "@/assets/tailor1-ref.jpg";
 
 import heroAtelierRef from "../../docs/reference/hero.jpeg";
 import workshopFittingRef from "../../docs/reference/Tailor.jpeg";
@@ -46,7 +46,7 @@ function slot(
 export const ATELIER_IMAGES = {
   homeHero: slot(
     heroAtelierRef,
-    heroEditorialFallback,
+    tailor1FinalCleared,
     "reference-unverified",
     "docs/reference/hero.jpeg",
   ),
@@ -91,6 +91,12 @@ export const ATELIER_IMAGES = {
     ),
   },
   discoverLooks: {
+    drapedCoord: slot(
+      tailor1RefCleared,
+      tailor1RefCleared,
+      "cleared",
+      "src/assets/tailor1-ref.jpg",
+    ),
     seoulOversized: slot(
       campShirtFieldRef,
       moodSeoulCleared,

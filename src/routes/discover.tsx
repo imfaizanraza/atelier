@@ -107,15 +107,15 @@ function Discover() {
         ))}
       </div>
 
-      <section className="px-6 mt-6 pb-36 animate-reveal [animation-delay:150ms]">
+      <section className="px-6 mt-7 pb-36 animate-reveal [animation-delay:150ms]">
         {filteredItems.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3.5">
             {filteredItems.map((item, index) => {
               const isSaved = savedIds.includes(item.id);
               return (
                 <article
                   key={item.id}
-                  className={`relative rounded-2xl overflow-hidden glass-card ${index % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`}
+                  className={`relative rounded-2xl overflow-hidden bg-ink/5 ${index % 3 === 0 ? "aspect-[3/4]" : "aspect-[4/5]"}`}
                 >
                   <button
                     type="button"
@@ -129,34 +129,19 @@ function Discover() {
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 flex min-h-16 items-end justify-between gap-2 p-3">
-                      <div className="min-w-0">
-                        <p className="text-white text-xs font-medium tracking-tight truncate">
-                          {item.title}
-                        </p>
-                        <span className="text-[10px] text-white/75">{item.category}</span>
-                      </div>
-                      <span className="text-[11px] font-medium tabular-nums text-white/95 whitespace-nowrap">
-                        {item.price.toLocaleString("en-IN", {
-                          style: "currency",
-                          currency: "INR",
-                          maximumFractionDigits: 0,
-                        })}
-                      </span>
-                    </div>
                   </button>
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-2 top-2 z-10 size-9 rounded-full glass-bright text-ink"
+                    onClick={() => toggleSavedLook(item.id)}
                     aria-label={`${isSaved ? "Remove" : "Save"} ${item.title}`}
                     aria-pressed={isSaved}
-                    onClick={() => toggleSavedLook(item.id)}
+                    className="absolute right-2 top-2 z-10 size-9 rounded-full flex items-center justify-center text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] hover:scale-110 active:scale-95 transition"
                   >
-                    <Heart className={isSaved ? "fill-current" : ""} />
-                  </Button>
+                    <Heart
+                      className={`size-4 ${isSaved ? "fill-lime text-lime" : "text-white"}`}
+                      strokeWidth={1.85}
+                    />
+                  </button>
                 </article>
               );
             })}

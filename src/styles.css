@@ -97,30 +97,31 @@
 
 :root.dark {
   color-scheme: dark;
-  --offwhite: #171816;
-  --beige: #1f211e;
-  --ink: #f2f1ed;
+  --offwhite: #141413;
+  --beige: #1a1a18;
+  --ink: #f3f1ec;
   --navy: #0c1a2b;
-  --zinc-soft: #aaa9a1;
-  --glass-surface: color-mix(in oklab, #343631 72%, transparent);
-  --glass-edge: color-mix(in oklab, #f2f1ed 14%, transparent);
-  --glass-card-surface: color-mix(in oklab, #2c2e29 84%, transparent);
-  --glass-card-edge: color-mix(in oklab, #f2f1ed 12%, transparent);
-  --glass-bright-surface: color-mix(in oklab, #3a3c36 88%, transparent);
-  --glass-bright-edge: color-mix(in oklab, #f2f1ed 16%, transparent);
-  --glass-tint-surface: color-mix(in oklab, #292b26 78%, transparent);
-  --glass-tint-edge: color-mix(in oklab, #f2f1ed 9%, transparent);
-  --glass-light-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --zinc-soft: #9e9d96;
+  --glass-surface: color-mix(in oklab, #222220 82%, transparent);
+  --glass-edge: rgba(243, 241, 236, 0.12);
+  --glass-card-surface: color-mix(in oklab, #1d1d1b 92%, transparent);
+  --glass-card-edge: rgba(243, 241, 236, 0.1);
+  --glass-bright-surface: color-mix(in oklab, #282825 92%, transparent);
+  --glass-bright-edge: rgba(243, 241, 236, 0.14);
+  --glass-tint-surface: color-mix(in oklab, #1f1f1d 85%, transparent);
+  --glass-tint-edge: rgba(243, 241, 236, 0.09);
+  --glass-light-shadow:
+    0 8px 28px -8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --glass-card-shadow:
-    0 12px 40px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    0 10px 32px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --glass-bright-shadow:
-    0 12px 36px -10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --glass-tint-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 10px 28px -10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-tint-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --background: var(--offwhite);
   --foreground: var(--ink);
-  --card: #292b26;
+  --card: #1d1d1b;
   --card-foreground: var(--ink);
-  --popover: #292b26;
+  --popover: #1d1d1b;
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--offwhite);
@@ -128,13 +129,13 @@
   --secondary-foreground: var(--ink);
   --muted: var(--beige);
   --muted-foreground: var(--zinc-soft);
-  --accent: #34362f;
+  --accent: #272724;
   --accent-foreground: var(--ink);
   --destructive: oklch(0.65 0.2 25);
   --destructive-foreground: #ffffff;
-  --border: rgba(242, 241, 237, 0.12);
-  --input: rgba(242, 241, 237, 0.14);
-  --ring: rgba(242, 241, 237, 0.25);
+  --border: rgba(243, 241, 236, 0.11);
+  --input: rgba(243, 241, 236, 0.14);
+  --ring: rgba(243, 241, 236, 0.25);
 }
 
 @layer base {
@@ -184,6 +185,66 @@
   }
   .animate-scanline {
     animation: scanline 2.5s linear infinite;
+  }
+
+  @keyframes atelier-splash-image {
+    0% {
+      transform: scale(1.12);
+      opacity: 0.92;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes atelier-splash-wordmark {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    78% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes atelier-splash-overlay {
+    0%,
+    78% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .animate-splash-overlay {
+    animation: atelier-splash-overlay 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-splash-image {
+    animation: atelier-splash-image 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-splash-wordmark {
+    animation: atelier-splash-wordmark 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-splash-overlay,
+    .animate-splash-image,
+    .animate-splash-wordmark {
+      animation: none;
+    }
   }
 
   .glass {

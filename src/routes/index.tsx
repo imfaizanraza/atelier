@@ -4,9 +4,9 @@ import { ArrowUpRight, BadgeCheck, Heart, Sparkles, Star, X } from "lucide-react
 import { MobileFrame } from "@/components/MobileFrame";
 import { TopBar } from "@/components/TopBar";
 import { BottomDock } from "@/components/BottomDock";
+import { useAuth } from "@/components/AuthProvider";
 import { toggleSavedLook, useSavedLookIds } from "@/lib/atelier-store";
 
-import moodOldMoney from "@/assets/mood-oldmoney.jpg";
 import tailor1Ref from "@/assets/tailor1-ref.jpg";
 import tailor1Final from "@/assets/tailor1-final.jpg";
 import tailor1Avatar from "@/assets/tailor1-avatar.jpg";
@@ -117,8 +117,8 @@ const featuredStudios: FeaturedStudio[] = [
     specialty: "Western Formalwear",
     neighborhood: "HSR Layout",
     avatar: tailor2Studio,
-    referenceImg: moodOldMoney,
-    referenceAlt: "Thread & Form formalwear reference inspiration",
+    referenceImg: ATELIER_IMAGES.studioWorkshop.threadPalette.src,
+    referenceAlt: "Thread & Form tailoring thread palette",
     stitchedImg: tailor2Studio,
     stitchedAlt: "Thread & Form finished tailored trousers",
     categories: ["Trousers", "Shirts", "Blazers"],
@@ -129,10 +129,29 @@ const featuredStudios: FeaturedStudio[] = [
 function Home() {
   const [selectedMoodboard, setSelectedMoodboard] = useState<MoodboardItem | null>(null);
   const savedIds = useSavedLookIds();
+  const { user, profile, isAuthReady } = useAuth();
+
+  const rawDisplayName = (
+    profile?.display_name ||
+    (typeof user?.user_metadata?.display_name === "string" ? user.user_metadata.display_name : "")
+  ).trim();
+  const firstName = rawDisplayName ? rawDisplayName.split(/\s+/)[0] : "";
+
+  const greetingText = !isAuthReady
+    ? "Welcome"
+    : user
+      ? firstName
+        ? `Welcome, ${firstName}`
+        : "Welcome"
+      : "Welcome, Visitor";
 
   return (
     <MobileFrame>
       <TopBar />
+
+      <div className="px-6 pt-1 pb-2 animate-reveal">
+        <p className="font-serif text-[1.35rem] leading-snug text-ink">{greetingText}</p>
+      </div>
 
       {/* Hero */}
       <section className="px-6 pt-2 pb-5 animate-reveal">
@@ -144,11 +163,14 @@ function Home() {
             height={1000}
             className="w-full aspect-[4/5] object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C1A2B]/85 via-[#0C1A2B]/20 to-transparent" />
-          <div className="absolute top-4 left-4 flex items-center gap-1.5 px-2.5 py-1 bg-white/15 backdrop-blur-md rounded-full ring-1 ring-white/20">
-            <Sparkles className="size-3 text-lime" strokeWidth={2.5} />
-            <span className="text-[10px] font-medium tracking-wide text-white/95">New Season</span>
-          </div>
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(to top, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.62) 26%, rgba(8, 8, 10, 0.18) 52%, rgba(8, 8, 10, 0) 72%)",
+            }}
+          />
+
           <div className="absolute bottom-6 left-6 right-6">
             <h1 className="font-serif text-[2.5rem] sm:text-[2.75rem] italic leading-[0.96] text-white text-balance max-w-[11ch]">
               Recreate any outfit.
@@ -164,7 +186,7 @@ function Home() {
       <section className="px-6 animate-reveal [animation-delay:120ms]">
         <Link
           to="/tailors"
-          className="glass-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 border border-ink/8 active:scale-[0.99] transition-transform group"
+          className="bg-card/85 dark:bg-[#181917] rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 border border-ink/10 hover:border-ink/20 active:scale-[0.99] transition-colors group"
         >
           <div className="min-w-0">
             <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-soft">
@@ -178,8 +200,8 @@ function Home() {
             <span className="text-xs font-medium text-ink/75 group-hover:text-ink transition-colors">
               Browse all
             </span>
-            <span className="size-9 rounded-full bg-navy text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-              <ArrowUpRight className="size-4" />
+            <span className="size-9 rounded-full bg-transparent border border-ink/15 text-ink/85 flex items-center justify-center group-hover:border-ink/30 group-hover:text-ink transition-colors">
+              <ArrowUpRight className="size-4" strokeWidth={1.75} />
             </span>
           </div>
         </Link>

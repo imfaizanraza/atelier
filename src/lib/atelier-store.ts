@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import heroImg from "@/assets/hero-editorial.jpg";
 import moodLinen from "@/assets/mood-linen.jpg";
 import moodOldMoney from "@/assets/mood-oldmoney.jpg";
 import tailor1Final from "@/assets/tailor1-final.jpg";
@@ -21,7 +20,7 @@ const STORAGE_EVENT = "atelier:mvp-storage-change";
 export const catalogItems = [
   {
     id: "draped-coord",
-    img: heroImg,
+    img: ATELIER_IMAGES.discoverLooks.drapedCoord.src,
     title: "Draped Silk Co-ord",
     category: "Co-ords",
     price: 4200,

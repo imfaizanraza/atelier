@@ -27,18 +27,13 @@ function TailorsDirectory() {
     <MobileFrame>
       <TopBar />
 
-      <section className="px-6 pt-2 pb-4 animate-reveal">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-mono text-zinc-soft uppercase tracking-widest">
-            Directory
-          </span>
-          <span className="text-[9px] font-mono px-2 py-0.5 bg-lime text-ink rounded-full uppercase tracking-wider">
-            Demo Studios
-          </span>
-        </div>
+      <section className="px-6 pt-2 pb-5 animate-reveal">
+        <span className="text-[10px] font-medium text-zinc-soft uppercase tracking-[0.12em]">
+          Directory
+        </span>
         <h1 className="font-serif text-4xl italic leading-tight mt-1">Tailor ateliers.</h1>
-        <p className="text-xs text-zinc-soft mt-2 max-w-[34ch]">
-          Illustrative Bengaluru studios showcasing silhouettes, specialties, and sample work.
+        <p className="text-xs text-zinc-soft mt-2 max-w-[34ch] leading-relaxed">
+          Illustrative Bengaluru demo studios showcasing silhouettes, specialties, and sample work.
         </p>
       </section>
 
@@ -103,16 +98,11 @@ function TailorsDirectory() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-semibold tracking-tight truncate">
-                          {studio.studio_name}
-                        </h2>
-                        <span className="text-[8px] font-mono px-1.5 py-0.5 glass rounded-full uppercase tracking-wider shrink-0">
-                          Demo Studio
-                        </span>
-                      </div>
-                      <p className="text-[10px] font-mono text-zinc-soft mt-0.5 flex items-center gap-1 truncate">
-                        <MapPin className="size-2.5 shrink-0" />
+                      <h2 className="text-sm font-semibold tracking-tight truncate">
+                        {studio.studio_name}
+                      </h2>
+                      <p className="text-[11px] text-zinc-soft mt-0.5 flex items-center gap-1 truncate">
+                        <MapPin className="size-3 shrink-0" />
                         <span>
                           {studio.specialty} · {studio.neighborhood}
                         </span>
