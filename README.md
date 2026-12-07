@@ -1,6 +1,6 @@
 # Atelier
 
-> Your inspiration. Your fit. Your creation.
+> Dream it. We'll stitch it.
 
 Atelier is a full-stack custom tailoring marketplace prototype that bridges saved fashion inspiration (editorial looks, Pinterest moodboards, and reference photos) with bespoke garment creation. It solves the fragmented workflow of sending scattered screenshots over chat—giving customers a single workspace to upload references, capture garment preferences, explore studio portfolios, compare quotes, and track order stages.
 
